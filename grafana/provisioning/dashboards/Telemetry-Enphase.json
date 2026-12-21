@@ -413,7 +413,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "import \"strings\"\nfrom(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\" and r.kind == \"flow\" and r.lead == \"1\")\n  |> filter(fn: (r) => r.simulation =~ /^forecast-/)\n  |> filter(fn: (r) => r._field == \"consumed_kwh\" or r._field == \"imported_kwh\" or r._field == \"exported_kwh\")\n  |> map(fn: (r) => ({r with _field: \"forecast of day before \" + strings.trimSuffix(v: r._field, suffix: \"_kwh\")}))\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"forecast\")"
+          "query": "import \"strings\"\nfrom(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\" and r.kind == \"flow\" and r.lead == \"1\")\n  |> filter(fn: (r) => r.simulation =~ /^forecast-/)\n  |> filter(fn: (r) => r._field == \"consumed_kwh\" or r._field == \"imported_kwh\" or r._field == \"exported_kwh\")\n  |> map(fn: (r) => ({r with _field: \"forecast of day before \" + strings.trimSuffix(v: r._field, suffix: \"_kwh\")}))\n  |> group(columns: [\"_field\"])\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"forecast\")"
         }
       ]
     }

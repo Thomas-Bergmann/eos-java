@@ -80,7 +80,7 @@
             "uid": "influxdb"
           },
           "hide": false,
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"grid_net_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"net\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> group(columns: [\"_measurement\", \"_field\", \"device\"])\n  |> sort(columns: [\"_time\"])\n  |> filter(fn: (r) => r._field == \"grid_net_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"net\")",
           "refId": "Net"
         }
       ],
@@ -145,7 +145,7 @@
             "uid": "influxdb"
           },
           "hide": false,
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"grid_import_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"import\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> group(columns: [\"_measurement\", \"_field\", \"device\"])\n  |> sort(columns: [\"_time\"])\n  |> filter(fn: (r) => r._field == \"grid_import_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"import\")",
           "refId": "Import"
         }
       ],
@@ -210,7 +210,7 @@
             "uid": "influxdb"
           },
           "hide": false,
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"grid_export_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"export\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> group(columns: [\"_measurement\", \"_field\", \"device\"])\n  |> sort(columns: [\"_time\"])\n  |> filter(fn: (r) => r._field == \"grid_export_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"export\")",
           "refId": "export"
         }
       ],
@@ -293,6 +293,16 @@
               {
                 "id": "displayName",
                 "value": "Grid Import"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
               }
             ]
           },
@@ -312,6 +322,92 @@
               {
                 "id": "displayName",
                 "value": "Grid Export"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured import"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Grid Import"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured export"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Grid Export"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
               }
             ]
           }
@@ -342,8 +438,16 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\" and r.kind == \"flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"imported_kwh\" or r._field == \"exported_kwh\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\" and r.kind == \"flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> group(columns: [\"_measurement\", \"_field\", \"device\"])\n  |> sort(columns: [\"_time\"])\n  |> filter(fn: (r) => r._field == \"imported_kwh\" or r._field == \"exported_kwh\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
           "refId": "A"
+        },
+        {
+          "refId": "M",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry_usage\")\n  |> filter(fn: (r) => r._field == \"import\" or r._field == \"export\")\n  |> map(fn: (r) => ({r with _value: float(v: r._value) / 1000.0, _field: \"measured \" + r._field}))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"measured\")"
         }
       ],
       "title": "Grid Transfer",
@@ -522,6 +626,234 @@
                 "value": "Exported"
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured production"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Production"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured consumption"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Consumption"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured charge"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Charged"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured discharge"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Battery Discharged"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured import"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Imported"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured export"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Exported"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              }
+            ]
           }
         ]
       },
@@ -550,8 +882,16 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r.kind == \"flow\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> group(columns: [\"_measurement\", \"_field\", \"device\"])\n  |> sort(columns: [\"_time\"])\n  |> filter(fn: (r) => r.kind == \"flow\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
           "refId": "A"
+        },
+        {
+          "refId": "M",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry_usage\")\n  |> filter(fn: (r) => r._field == \"production\" or r._field == \"consumption\" or r._field == \"import\" or r._field == \"export\" or r._field == \"charge\" or r._field == \"discharge\")\n  |> map(fn: (r) => ({r with _value: float(v: r._value) / 1000.0, _field: \"measured \" + r._field}))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"measured\")"
         }
       ],
       "title": "Energy Flow",
@@ -816,7 +1156,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"stored_energy_kwh\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> group(columns: [\"_measurement\", \"_field\", \"device\"])\n  |> sort(columns: [\"_time\"])\n  |> filter(fn: (r) => r._field == \"stored_energy_kwh\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> yield(name: \"mean\")",
           "refId": "Batteries"
         }
       ],
@@ -901,6 +1241,54 @@
               {
                 "id": "displayName",
                 "value": "Battery Storage Level"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured battery"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "light-blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Measured Battery Storage Level"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
               }
             ]
           }
@@ -932,8 +1320,16 @@
             "uid": "influxdb"
           },
           "hide": false,
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"storage_percentage\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> group(columns: [\"_measurement\", \"_field\", \"device\"])\n  |> sort(columns: [\"_time\"])\n  |> filter(fn: (r) => r._field == \"storage_percentage\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> yield(name: \"mean\")",
           "refId": "A"
+        },
+        {
+          "refId": "M",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry_usage\")\n  |> filter(fn: (r) => r._field == \"battery\")\n  |> map(fn: (r) => ({r with _value: float(v: r._value) / 1.0, _field: \"measured \" + r._field}))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"measured\")"
         }
       ],
       "title": "Accu %",
@@ -1066,7 +1462,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"grid_import_eur\" or r._field == \"grid_export_eur\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> group(columns: [\"_measurement\", \"_field\", \"device\"])\n  |> sort(columns: [\"_time\"])\n  |> filter(fn: (r) => r._field == \"grid_import_eur\" or r._field == \"grid_export_eur\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"mean\")",
           "refId": "A"
         }
       ],
@@ -1103,7 +1499,7 @@
     ]
   },
   "time": {
-    "from": "now",
+    "from": "now-1d",
     "to": "now+1d"
   },
   "timepicker": {},
