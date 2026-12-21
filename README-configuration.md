@@ -83,7 +83,8 @@ panel calculates the radiation on its surface from the direct and diffuse radiat
 position of the sun. The production is then `production * radiation on the panel / 1000 W/m² * panelEfficiency`;
 `panelEfficiency` covers the losses of inverter, temperature and cables. Use `statisticsResource: "full"`, because the
 daily curve comes from the radiation. Without `tilt` or without radiation in the forecast the panel uses the sun
-probability of the forecast as before.
+probability of the forecast as before. `maxOutput` cuts the production of a panel, e.g. at the continuous output power
+of its micro inverter (Enphase IQ8HC: 0.38 kW). `calibrate` fits `panelEfficiency` for the configured panels.
 
 ```yaml
   - type: SOLAR_PANEL
