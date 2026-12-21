@@ -18,6 +18,7 @@ public class EosApplication implements QuarkusApplication
                       daily                      imports prices, weather forecast and telemetry since the last stored values and stores the forecast until tomorrow
                       prices <from> <to>         imports day ahead prices, days from (inclusive) until to (exclusive), e.g. 2025-01-01 2026-01-01
                       telemetry <from> <to>      imports Enphase telemetry backwards, days from (inclusive) until to (exclusive)
+                      weather-history <from> <to> imports former forecasts of all weather models, days from (inclusive) until to (exclusive)
                       simulation                 stores the forecast from now until the end of tomorrow
                     """;
 
@@ -64,6 +65,15 @@ public class EosApplication implements QuarkusApplication
                     return usage();
                 }
                 telemetryImport.importPeriod(LocalDate.parse(args[1]), LocalDate.parse(args[2]));
+                return 0;
+            }
+            case "weather-history" ->
+            {
+                if (args.length != 3)
+                {
+                    return usage();
+                }
+                forecast.importWeatherHistory(LocalDate.parse(args[1]), LocalDate.parse(args[2]));
                 return 0;
             }
             case "simulation" ->
