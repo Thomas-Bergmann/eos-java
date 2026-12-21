@@ -5,6 +5,9 @@ import de.hatoka.eos.persistence.capi.usage.UsageKey;
 import de.hatoka.eos.persistence.capi.usage.UsagePO;
 import jakarta.inject.Singleton;
 
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -31,6 +34,12 @@ public class MemoryUsageDao implements UsageDao
     public UsagePO get(UsageKey key)
     {
         return STORAGE.get(key);
+    }
+
+    @Override
+    public Optional<Instant> getLastTime()
+    {
+        return STORAGE.keySet().stream().map(UsageKey::getInstant).max(Comparator.naturalOrder());
     }
 
     /**

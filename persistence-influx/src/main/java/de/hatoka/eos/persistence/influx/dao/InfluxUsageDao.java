@@ -19,9 +19,13 @@ import de.hatoka.eos.units.capi.Percentage;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * InfluxDB implementation for writing forecast data.
@@ -38,6 +42,13 @@ public class InfluxUsageDao implements UsageDao
                     """;
     private static final String DELETE_PREDICATE = """
                     _measurement="%s"
+                    """;
+    private static final String LAST_TIME_QUERY = """
+                    from(bucket: "%s")
+                      |> range(start: 1970-01-01T00:00:00Z)
+                      |> filter(fn: (r) => r["_measurement"] == "%s")
+                      |> filter(fn: (r) => r["_field"] == "%s")
+                      |> last()
                     """;
 
     private final WriteApiBlocking writeApi;
@@ -95,6 +106,17 @@ public class InfluxUsageDao implements UsageDao
     private String formatTimeForFlux(ZonedDateTime time)
     {
         return time.format(DateTimeFormatter.ISO_INSTANT);
+    }
+
+    @Override
+    public Optional<Instant> getLastTime()
+    {
+        String flux = String.format(LAST_TIME_QUERY, BUCKET, MEASUREMENT, UsagePO.COLUMN_CONSUMPTION);
+        return queryApi.query(flux).stream()
+                       .flatMap(table -> table.getRecords().stream())
+                       .map(FluxRecord::getTime)
+                       .filter(Objects::nonNull)
+                       .max(Comparator.naturalOrder());
     }
 
     @Override

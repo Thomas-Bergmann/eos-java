@@ -5,6 +5,9 @@ import de.hatoka.eos.persistence.capi.energystock.EnergyStockKey;
 import de.hatoka.eos.persistence.capi.energystock.EnergyStockPO;
 import jakarta.inject.Singleton;
 
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -31,6 +34,12 @@ public class MemoryEnergyStockDao implements EnergyStockDao
     public EnergyStockPO get(EnergyStockKey key)
     {
         return STORAGE.get(key);
+    }
+
+    @Override
+    public Optional<Instant> getLastTime()
+    {
+        return STORAGE.keySet().stream().map(EnergyStockKey::getInstant).max(Comparator.naturalOrder());
     }
 
     /**

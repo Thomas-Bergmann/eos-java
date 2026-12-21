@@ -37,15 +37,34 @@ public class EnphaseTelemetry
 
     public Map<UsageKey, UsagePO> getDailyUsage(ZonedDateTime day)
     {
+        return getUsage(day, Granularity.DAY);
+    }
+
+    /**
+     * @return 15min intervals of the seven days starting at midnight of the given day
+     */
+    public Map<UsageKey, UsagePO> getWeeklyUsage(ZonedDateTime firstDay)
+    {
+        return getUsage(firstDay, Granularity.WEEK);
+    }
+
+    private Map<UsageKey, UsagePO> getUsage(ZonedDateTime day, Granularity granularity)
+    {
         ZonedDateTime from = day.withHour(0).withMinute(0).withSecond(0).withNano(0);
-        ZonedDateTime to = from.plusDays(1);
+        ZonedDateTime to = granularity == Granularity.WEEK ? from.plusDays(7) : from.plusDays(1);
+        // the API rejects requests that end in the future
+        ZonedDateTime now = ZonedDateTime.now(from.getZone());
+        if (to.isAfter(now))
+        {
+            to = now;
+        }
         // make sure that first element is midnight (api excludes the explicit from date)
         Map<UsageKey, UsagePO> result = new HashMap<>();
-        readProduction(from, to, result);
-        readConsumption(from, to, result);
-        readImport(from, to, result);
-        readExport(from, to, result);
-        readBattery(from, to, result);
+        readProduction(from, to, granularity, result);
+        readConsumption(from, to, granularity, result);
+        readImport(from, to, granularity, result);
+        readExport(from, to, granularity, result);
+        readBattery(from, to, granularity, result);
         fixProduction(result);
         return result;
     }
@@ -67,54 +86,54 @@ public class EnphaseTelemetry
         });
     }
 
-    private void readConsumption(ZonedDateTime from, ZonedDateTime to, Map<UsageKey, UsagePO> result)
+    private void readConsumption(ZonedDateTime from, ZonedDateTime to, Granularity granularity, Map<UsageKey, UsagePO> result)
     {
         TelemetryConsumptionResponseRO response = restClient.getConsumptionTelemetry(authentication.getAuthorization(), configuration.getSystemId(),
-                        configuration.getApiKey(), asEpochSeconds(from.minusMinutes(MINUTES_ADJUSTMENT)), asEpochSeconds(to), Granularity.DAY.getQueryParameter());
+                        configuration.getApiKey(), asEpochSeconds(from.minusMinutes(MINUTES_ADJUSTMENT)), asEpochSeconds(to), granularity.getQueryParameter());
         for(Map.Entry<Date, Energy> e : response.getConsumption().entrySet())
         {
             result.computeIfAbsent(UsageKey.valueOf(e.getKey()), k -> new UsagePO()).setConsumption(e.getValue().negate());
         }
     }
 
-    private void readProduction(ZonedDateTime from, ZonedDateTime to, Map<UsageKey, UsagePO> result)
+    private void readProduction(ZonedDateTime from, ZonedDateTime to, Granularity granularity, Map<UsageKey, UsagePO> result)
     {
         TelemetryProductionResponseRO response = restClient.getProductionTelemetry(authentication.getAuthorization(), configuration.getSystemId(),
                         configuration.getApiKey(), asEpochSeconds(from.minusMinutes(MINUTES_ADJUSTMENT)), asEpochSeconds(to),
-                        Granularity.DAY.getQueryParameter());
+                        granularity.getQueryParameter());
         for (Map.Entry<Date, Energy> e : response.getTelemetry().entrySet())
         {
             result.computeIfAbsent(UsageKey.valueOf(e.getKey()), k -> new UsagePO()).setProduction(e.getValue());
         }
     }
 
-    private void readImport(ZonedDateTime from, ZonedDateTime to, Map<UsageKey, UsagePO> result)
+    private void readImport(ZonedDateTime from, ZonedDateTime to, Granularity granularity, Map<UsageKey, UsagePO> result)
     {
         TelemetryImportResponseRO response = restClient.getImportTelemetry(authentication.getAuthorization(), configuration.getSystemId(),
                         configuration.getApiKey(), asEpochSeconds(from.minusMinutes(MINUTES_ADJUSTMENT)), asEpochSeconds(to),
-                        Granularity.DAY.getQueryParameter());
+                        granularity.getQueryParameter());
         for (Map.Entry<Date, Energy> e : response.getTelemetry().entrySet())
         {
             result.computeIfAbsent(UsageKey.valueOf(e.getKey()), k -> new UsagePO()).setGridImport(e.getValue());
         }
     }
 
-    private void readExport(ZonedDateTime from, ZonedDateTime to, Map<UsageKey, UsagePO> result)
+    private void readExport(ZonedDateTime from, ZonedDateTime to, Granularity granularity, Map<UsageKey, UsagePO> result)
     {
         TelemetryExportResponseRO response = restClient.getExportTelemetry(authentication.getAuthorization(), configuration.getSystemId(),
                         configuration.getApiKey(), asEpochSeconds(from.minusMinutes(MINUTES_ADJUSTMENT)), asEpochSeconds(to),
-                        Granularity.DAY.getQueryParameter());
+                        granularity.getQueryParameter());
         for (Map.Entry<Date, Energy> e : response.getTelemetry().entrySet())
         {
             result.computeIfAbsent(UsageKey.valueOf(e.getKey()), k -> new UsagePO()).setGridExport(e.getValue().negate());
         }
     }
 
-    private void readBattery(ZonedDateTime from, ZonedDateTime to, Map<UsageKey, UsagePO> result)
+    private void readBattery(ZonedDateTime from, ZonedDateTime to, Granularity granularity, Map<UsageKey, UsagePO> result)
     {
         TelemetryBatteryResponseRO response = restClient.getBatteryTelemetry(authentication.getAuthorization(), configuration.getSystemId(),
                         configuration.getApiKey(), asEpochSeconds(from.minusMinutes(MINUTES_ADJUSTMENT)), asEpochSeconds(to),
-                        Granularity.DAY.getQueryParameter());
+                        granularity.getQueryParameter());
         for (Map.Entry<Date, TelemetryBatteryResponseRO.BatteryInterval> e : response.getTelemetry().entrySet())
         {
             UsagePO usage = result.computeIfAbsent(UsageKey.valueOf(e.getKey()), k -> new UsagePO());

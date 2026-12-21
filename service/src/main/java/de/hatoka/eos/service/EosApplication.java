@@ -4,10 +4,23 @@ import io.quarkus.runtime.Quarkus;
 import io.quarkus.runtime.QuarkusApplication;
 import io.quarkus.runtime.annotations.QuarkusMain;
 import jakarta.inject.Inject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.LocalDate;
 
 @QuarkusMain
 public class EosApplication implements QuarkusApplication
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(EosApplication.class);
+    private static final String USAGE = """
+                    usage:
+                      daily                      imports prices and telemetry since the last stored values and the weather forecast
+                      prices <from> <to>         imports day ahead prices, days from (inclusive) until to (exclusive), e.g. 2025-01-01 2026-01-01
+                      telemetry <from> <to>      imports Enphase telemetry, days from (inclusive) until to (exclusive)
+                      simulation                 runs the simulation of today
+                    """;
+
     @Inject
     private SimulationNow simulation;
     @Inject
@@ -23,9 +36,70 @@ public class EosApplication implements QuarkusApplication
     @Override
     public int run(String... args) throws Exception
     {
-        // forecast.run();
-        // simulation.run();
-        telemetryImport.run();
-        return 0;
+        String command = args.length == 0 ? "daily" : args[0];
+        switch(command)
+        {
+            case "daily" ->
+            {
+                // each import runs even if a previous one failed
+                boolean success = runStep("prices", forecast::importPricesSinceLast);
+                success &= runStep("weather", forecast::importWeather);
+                success &= runStep("telemetry", telemetryImport::importSinceLast);
+                return success ? 0 : 1;
+            }
+            case "prices" ->
+            {
+                if (args.length != 3)
+                {
+                    return usage();
+                }
+                forecast.importPriceHistory(LocalDate.parse(args[1]), LocalDate.parse(args[2]));
+                return 0;
+            }
+            case "telemetry" ->
+            {
+                if (args.length != 3)
+                {
+                    return usage();
+                }
+                telemetryImport.importPeriod(LocalDate.parse(args[1]), LocalDate.parse(args[2]));
+                return 0;
+            }
+            case "simulation" ->
+            {
+                simulation.run();
+                return 0;
+            }
+            default ->
+            {
+                return usage();
+            }
+        }
+    }
+
+    private int usage()
+    {
+        System.err.println(USAGE);
+        return 2;
+    }
+
+    private boolean runStep(String name, Step step)
+    {
+        try
+        {
+            step.run();
+            return true;
+        }
+        catch(Exception e)
+        {
+            LOGGER.error("Import of {} failed", name, e);
+            return false;
+        }
+    }
+
+    @FunctionalInterface
+    private interface Step
+    {
+        void run() throws Exception;
     }
 }
