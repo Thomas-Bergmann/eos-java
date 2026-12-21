@@ -32,7 +32,7 @@ devices:
     count: 1
 
 # Weather station configuration for forecasts
-# Available stations: APOLDA, LEIPZIG_STADTWERKE
+# Available stations: JENA, APOLDA, LEIPZIG_STADTWERKE
 weatherStation: APOLDA
 
 grid:

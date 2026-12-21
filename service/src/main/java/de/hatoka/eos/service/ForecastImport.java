@@ -42,6 +42,7 @@ public class ForecastImport
         // Import from OpenMeteo (can import up to 3 days)
         ZonedDateTime startDate = ZonedDateTime.now().toLocalDate().atStartOfDay(ZoneId.of("UTC"));
         logger.debug("Importing from weather from OpenMeteo...");
+        openMeteoImporter.importWeatherForecast(WeatherStation.JENA, startDate);
         openMeteoImporter.importWeatherForecast(WeatherStation.APOLDA, startDate);
         openMeteoImporter.importWeatherForecast(WeatherStation.LEIPZIG_STADTWERKE, startDate);
         logger.info("Import from OpenMeteo finished.");

@@ -29,7 +29,9 @@ import java.util.Map;
 public class OpenMeteoWeatherForecastImporter extends AbstractWeatherForecastImporter
 {
     private static final String API_BASE_URL = "https://api.open-meteo.com/v1/forecast";
-    private static final String API_QUERY = API_BASE_URL + "?latitude=%.4f&longitude=%.4f&hourly=sunshine_duration&forecast_days=%s&timezone=%s";
+    // sunshine duration in seconds per 15min, based on the cloud cover of the weather model (zero at night and with clouds)
+    private static final String API_QUERY = API_BASE_URL + "?latitude=%.4f&longitude=%.4f&minutely_15=sunshine_duration&forecast_days=%s&timezone=%s";
+    private static final int INTERVAL_MINUTES = 15;
 
     private static final String FORECAST_DAYS = "3";
     private static final String TIMEZONE = "UTC";
@@ -40,6 +42,12 @@ public class OpenMeteoWeatherForecastImporter extends AbstractWeatherForecastImp
     protected WeatherDataSource getSource()
     {
         return WeatherDataSource.OPENMETEO;
+    }
+
+    @Override
+    protected int getIntervalMinutes()
+    {
+        return INTERVAL_MINUTES;
     }
 
     @Override
@@ -118,14 +126,14 @@ public class OpenMeteoWeatherForecastImporter extends AbstractWeatherForecastImp
     {
         Map<ZonedDateTime, Integer> result = new HashMap<>();
 
-        if (response.getHourly() == null)
+        if (response.getMinutely15() == null)
         {
-            logger.warn("No hourly data in OpenMeteo response");
+            logger.warn("No minutely_15 data in OpenMeteo response");
             return result;
         }
 
-        List<String> times = response.getHourly().getTime();
-        List<Double> sunshineDurations = response.getHourly().getSunshineDuration();
+        List<String> times = response.getMinutely15().getTime();
+        List<Double> sunshineDurations = response.getMinutely15().getSunshineDuration();
 
         if (times == null || sunshineDurations == null)
         {
@@ -161,13 +169,13 @@ public class OpenMeteoWeatherForecastImporter extends AbstractWeatherForecastImp
                 }
 
                 // Convert sunshine duration from seconds to minutes
-                // OpenMeteo returns sunshine duration in seconds for the past hour
+                // OpenMeteo returns sunshine duration in seconds for the past interval
                 Double sunshineSeconds = sunshineDurations.get(i);
                 int sunshineMinutes = sunshineSeconds != null ? (int)Math.round(sunshineSeconds / 60.0) : 0;
 
-                if (sunshineMinutes > 60)
+                if (sunshineMinutes > INTERVAL_MINUTES)
                 {
-                    throw new IllegalArgumentException("Sunshine minutes exceed 60: " + sunshineMinutes);
+                    throw new IllegalArgumentException("Sunshine minutes exceed " + INTERVAL_MINUTES + ": " + sunshineMinutes);
                 }
 
                 result.put(dateTime, sunshineMinutes);

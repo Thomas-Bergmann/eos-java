@@ -17,6 +17,7 @@ import de.hatoka.eos.units.capi.Percentage;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -37,6 +38,9 @@ public class InfluxWeatherForecastDao implements WeatherForcastDAO
                       |> filter(fn: (r) => r["station"] == "%s")
                       |> filter(fn: (r) => r["source"] == "%s")
                       |> filter(fn: (r) => r["_field"] == "%s")
+                      |> last()
+                      |> group()
+                      |> sort(columns: ["issued"])
                       |> last()
                     """;
     private static final String DELETE_PREDICATE = """
@@ -68,6 +72,11 @@ public class InfluxWeatherForecastDao implements WeatherForcastDAO
                                .addTag(COLUMN_STATION, key.station().name())
                                .addTag(COLUMN_SOURCE, key.source().getIdentifier())
                                .addField(WeatherForecastPO.COLUMN_SUN_PROBABILITY, data.getSunProbability().value());
+            // each forecast day is an own series, so former forecasts are not overwritten
+            if (data.getIssued() != null)
+            {
+                point.addTag(WeatherForecastPO.COLUMN_ISSUED, data.getIssued().toString());
+            }
 
             writeApi.writePoint(point);
         }
@@ -123,6 +132,10 @@ public class InfluxWeatherForecastDao implements WeatherForcastDAO
         if (value instanceof Number aNumber)
         {
             data.setSunProbability(new Percentage(aNumber.doubleValue()));
+            if (record.getValueByKey(WeatherForecastPO.COLUMN_ISSUED) instanceof String issued)
+            {
+                data.setIssued(LocalDate.parse(issued));
+            }
         }
         else
         {
