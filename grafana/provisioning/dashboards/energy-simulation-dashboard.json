@@ -1487,8 +1487,8 @@
           "type": "influxdb",
           "uid": "influxdb"
         },
-        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"metrics\", tag: \"simulation\", predicate: (r) => r._measurement == \"energy_flow\", start: -90d)\n  |> filter(fn: (r) => r._value =~ /^forecast-/)\n  |> sort(desc: true)",
-        "definition": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"metrics\", tag: \"simulation\", predicate: (r) => r._measurement == \"energy_flow\", start: -90d)\n  |> filter(fn: (r) => r._value =~ /^forecast-/)\n  |> sort(desc: true)",
+        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"metrics\", tag: \"simulation\", predicate: (r) => r._measurement == \"energy_flow\", start: -90d)\n  |> filter(fn: (r) => r._value =~ /^(forecast|hindcast)-/)\n  |> sort(desc: true)",
+        "definition": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"metrics\", tag: \"simulation\", predicate: (r) => r._measurement == \"energy_flow\", start: -90d)\n  |> filter(fn: (r) => r._value =~ /^(forecast|hindcast)-/)\n  |> sort(desc: true)",
         "refresh": 1,
         "sort": 0,
         "current": {},

@@ -21,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
@@ -53,18 +54,33 @@ public class SimulationNow
 
     public void run() throws Exception
     {
-        InstallationConfig config = configurationLoader.loadInstallation("installation-without-car.yaml");
         ZonedDateTime now = ZonedDateTime.now(ZONE_OF_BERLIN);
         ZonedDateTime startDate = now.truncatedTo(ChronoUnit.HOURS).plusMinutes(now.getMinute() / 15 * 15L);
         ZonedDateTime endDate = now.toLocalDate().plusDays(2).atStartOfDay(ZONE_OF_BERLIN);
-        String simulationId = "forecast-" + now.toLocalDate();
-        LOGGER.info("Starting forecast {} from {} until {}", simulationId, startDate, endDate);
+        simulate("forecast-" + now.toLocalDate(), startDate, endDate);
+    }
+
+    /**
+     * Simulates a period with the weather of the model, for past days the former forecasts (hindcast). The id is
+     * hindcast-FROM_TO, so it can be compared with the measured values.
+     * @param from first day (inclusive)
+     * @param to last day (exclusive)
+     */
+    public void runPeriod(LocalDate from, LocalDate to) throws Exception
+    {
+        simulate("hindcast-" + from + "_" + to, from.atStartOfDay(ZONE_OF_BERLIN), to.atStartOfDay(ZONE_OF_BERLIN));
+    }
+
+    private void simulate(String simulationId, ZonedDateTime startDate, ZonedDateTime endDate) throws Exception
+    {
+        InstallationConfig config = configurationLoader.loadInstallation("installation-without-car.yaml");
+        LOGGER.info("Starting simulation {} from {} until {}", simulationId, startDate, endDate);
         SimulationRequest request = new SimulationRequest(simulationId, startDate, endDate, STEP_DURATION,
                         deviceFactory.createDevices(config.getDevices()), Collections.emptyMap(),
                         new Forecasts(createWeatherForecast(config, startDate, endDate), FlatPriceService.GERMAN_RESIDENTIAL));
         SimulationResult result = simulator.simulate(request);
         metricsExporter.flush();
-        LOGGER.info("Forecast {} finished with revenue {}", simulationId, result.system().getEnergyRevenue());
+        LOGGER.info("Simulation {} finished with revenue {}", simulationId, result.system().getEnergyRevenue());
     }
 
     private WeatherForecast createWeatherForecast(InstallationConfig config, ZonedDateTime startDate, ZonedDateTime endDate)
