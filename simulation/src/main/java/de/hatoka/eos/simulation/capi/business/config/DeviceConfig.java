@@ -84,6 +84,14 @@ public class DeviceConfig
     @JsonDeserialize(using = PercentageJsonConverter.Deserializer.class)
     private Percentage panelEfficiency = new Percentage(0.90); // Default to 90% inverter efficiency
 
+    @JsonProperty("tilt")
+    @JsonPropertyDescription("Tilt of solar panels in degrees (0 = horizontal); with a tilt the production follows the radiation on the panel")
+    private Double tilt;
+
+    @JsonProperty("azimuth")
+    @JsonPropertyDescription("Direction of solar panels in degrees (0 = south, negative = east, positive = west); default: 0")
+    private Double azimuth;
+
     @JsonProperty("usageProfile")
     @JsonPropertyDescription("Usage profile for electric cars defining when the car is away from home")
     private CarUsageProfile usageProfile;
@@ -228,6 +236,26 @@ public class DeviceConfig
     public void setPanelEfficiency(Percentage panelEfficiency)
     {
         this.panelEfficiency = panelEfficiency;
+    }
+
+    public Double getTilt()
+    {
+        return tilt;
+    }
+
+    public void setTilt(Double tilt)
+    {
+        this.tilt = tilt;
+    }
+
+    public Double getAzimuth()
+    {
+        return azimuth;
+    }
+
+    public void setAzimuth(Double azimuth)
+    {
+        this.azimuth = azimuth;
     }
 
     public CarUsageProfile getUsageProfile()

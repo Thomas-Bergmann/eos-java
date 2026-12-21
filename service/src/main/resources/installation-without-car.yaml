@@ -3,8 +3,10 @@ devices:
     production:
       amount: 0.45
       unit: "K_W"
-    statisticsResource: "curved"
-    panelEfficiency: .92 # 92% efficiency
+    statisticsResource: "full" # daily curve comes from the radiation on the panels
+    tilt: 55 # degrees, fitted on the measured production
+    azimuth: 15 # degrees, 0 = south, positive = west, fitted on the measured production
+    panelEfficiency: .86 # fitted on the measured production (losses of inverter, temperature, cables)
     count: 13
 
   - type: NOISY_USAGE
