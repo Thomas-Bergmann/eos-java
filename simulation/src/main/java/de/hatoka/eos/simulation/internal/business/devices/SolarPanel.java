@@ -35,6 +35,11 @@ public class SolarPanel implements Device
             .multiply(getSunFactor(step))
             .multiply(statisticsEfficiency)
             .multiply(panelEfficiency);
+        Power maxOutput = config.getMaxOutput();
+        if (maxOutput != null && adjustedProduction.amount() > maxOutput.amount())
+        {
+            adjustedProduction = maxOutput;
+        }
         return SimulationStepResult.build(system.produce(adjustedProduction.multiply(step.duration())));
     }
 

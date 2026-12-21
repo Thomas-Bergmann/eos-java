@@ -4,10 +4,26 @@ devices:
       amount: 0.45
       unit: "K_W"
     statisticsResource: "full" # daily curve comes from the radiation on the panels
-    tilt: 55 # degrees, fitted on the measured production
-    azimuth: 15 # degrees, 0 = south, positive = west, fitted on the measured production
-    panelEfficiency: .86 # fitted on the measured production (losses of inverter, temperature, cables)
-    count: 13
+    tilt: 45 # degrees
+    azimuth: 22.5 # degrees, south-south-west (0 = south, positive = west)
+    maxOutput: # continuous output power of the micro inverter Enphase IQ8HC-72-M-INT (800-01391-r03)
+      amount: 0.38
+      unit: "K_W"
+    panelEfficiency: .83 # fitted with calibrate on the measured production (losses of inverter, temperature, cables)
+    count: 11
+
+  - type: SOLAR_PANEL
+    production:
+      amount: 0.45
+      unit: "K_W"
+    statisticsResource: "full"
+    tilt: 35 # degrees, these two panels are a bit flatter (estimated)
+    azimuth: 22.5
+    maxOutput:
+      amount: 0.38
+      unit: "K_W"
+    panelEfficiency: .83
+    count: 2
 
   - type: NOISY_USAGE
     consumption:

@@ -91,9 +91,9 @@ probability of the forecast as before.
       amount: 0.45
       unit: "K_W"
     statisticsResource: "full"
-    tilt: 55
-    azimuth: 15
-    panelEfficiency: .86
+    tilt: 45
+    azimuth: 22.5
+    panelEfficiency: .83
     count: 13
 ```
 

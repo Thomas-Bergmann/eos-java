@@ -35,6 +35,10 @@ public class DeviceConfig
     @JsonProperty("production")
     @JsonPropertyDescription("Power generation/production of device")
     private Power production;
+
+    @JsonProperty("maxOutput")
+    @JsonPropertyDescription("Maximum output power of a solar panel, e.g. the continuous output power of its micro inverter; higher production is cut")
+    private Power maxOutput;
     
     @JsonProperty("capacity")
     @JsonPropertyDescription("Energy storage capacity of the device (battery capacity)")
@@ -241,6 +245,16 @@ public class DeviceConfig
     public Double getTilt()
     {
         return tilt;
+    }
+
+    public Power getMaxOutput()
+    {
+        return maxOutput;
+    }
+
+    public void setMaxOutput(Power maxOutput)
+    {
+        this.maxOutput = maxOutput;
     }
 
     public void setTilt(Double tilt)

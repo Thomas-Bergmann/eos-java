@@ -169,4 +169,14 @@ public class SolarPanelTest
         SimulationStepResult result = new SolarPanel(config).simulate(step, EnergySystem.INIT, DeviceState.NO_STORAGE);
         assertEquals(Energy.ofKwh(5.0), result.system().produced());
     }
+
+    @Test
+    public void testProductionIsCutAtTheMaximumOutput()
+    {
+        DeviceConfig config = getStandardPanelConfig(0.45);
+        config.setMaxOutput(Power.ofKw(0.38));
+        SimulationStep step = SimulationStep.valueOf(DateTooling.SOMMER_SUN, Duration.ofHours(1));
+        SimulationStepResult result = new SolarPanel(config).simulate(step, EnergySystem.INIT, DeviceState.NO_STORAGE);
+        assertEquals(380.0, result.system().produced().convert(EnergyUnits.WH).amount(), 0.001);
+    }
 }

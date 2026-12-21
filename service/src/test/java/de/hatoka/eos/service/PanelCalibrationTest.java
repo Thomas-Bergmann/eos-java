@@ -1,8 +1,11 @@
 package de.hatoka.eos.service;
 
 import de.hatoka.eos.persistence.capi.weather.WeatherStation;
+import de.hatoka.eos.simulation.capi.business.config.DeviceConfig;
+import de.hatoka.eos.simulation.capi.business.device.DeviceType;
 import de.hatoka.eos.simulation.capi.business.forecast.Irradiance;
 import de.hatoka.eos.simulation.internal.business.forecast.SunPosition;
+import de.hatoka.eos.units.capi.Power;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -46,5 +49,57 @@ public class PanelCalibrationTest
     void testFitNeedsHours()
     {
         assertThrows(IllegalArgumentException.class, () -> PanelCalibration.fit(List.of()));
+    }
+
+    @Test
+    void testEfficiencyOfConfiguredPanelGroups()
+    {
+        DeviceConfig steep = panels(11, 45.0, 22.5);
+        DeviceConfig flat = panels(2, 35.0, 22.5);
+        List<PanelCalibration.Hour> hours = new ArrayList<>();
+        Instant time = Instant.parse("2025-06-01T04:00:00Z");
+        for (int i = 0; i < 16; i++, time = time.plus(Duration.ofHours(1)))
+        {
+            SunPosition sun = SunPosition.of(WeatherStation.APOLDA.getLatitude(), WeatherStation.APOLDA.getLongitude(), time.plusSeconds(1800));
+            Irradiance irradiance = new Irradiance(500, 100, sun.zenith(), sun.azimuth());
+            double nominal = 11 * 0.45 * irradiance.onPlane(45, 22.5) / 1000 + 2 * 0.45 * irradiance.onPlane(35, 22.5) / 1000;
+            hours.add(new PanelCalibration.Hour(time, 0.9 * nominal, irradiance));
+        }
+
+        PanelCalibration.Fit fit = PanelCalibration.fitEfficiency(hours, List.of(steep, flat));
+
+        assertEquals(0.9, fit.factor(), 0.0001);
+        assertEquals(0.0, fit.rmse(), 0.0001);
+    }
+
+    @Test
+    void testEfficiencyWithMaximumOutput()
+    {
+        DeviceConfig panel = panels(1, 45.0, 0.0);
+        panel.setMaxOutput(Power.ofKw(0.38));
+        List<PanelCalibration.Hour> hours = new ArrayList<>();
+        Instant time = Instant.parse("2025-06-01T08:00:00Z");
+        for (int i = 0; i < 8; i++, time = time.plus(Duration.ofHours(1)))
+        {
+            SunPosition sun = SunPosition.of(WeatherStation.APOLDA.getLatitude(), WeatherStation.APOLDA.getLongitude(), time.plusSeconds(1800));
+            Irradiance irradiance = new Irradiance(150.0 * (i + 1), 80, sun.zenith(), sun.azimuth());
+            hours.add(new PanelCalibration.Hour(time, Math.min(0.38, 0.45 * 0.95 * irradiance.onPlane(45, 0) / 1000.0), irradiance));
+        }
+
+        PanelCalibration.Fit fit = PanelCalibration.fitEfficiency(hours, List.of(panel));
+
+        assertEquals(0.95, fit.factor(), 0.0001);
+        assertEquals(0.0, fit.rmse(), 0.0001);
+    }
+
+    private static DeviceConfig panels(int count, double tilt, double azimuth)
+    {
+        DeviceConfig config = new DeviceConfig();
+        config.setType(DeviceType.SOLAR_PANEL);
+        config.setProduction(Power.ofKw(0.45));
+        config.setCount(count);
+        config.setTilt(tilt);
+        config.setAzimuth(azimuth);
+        return config;
     }
 }

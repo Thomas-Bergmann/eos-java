@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Fits tilt, azimuth and efficiency of the solar panels on the measured production: the radiation on the panel is
@@ -93,6 +94,57 @@ public class PanelCalibration
                                .sum();
         LOGGER.info("Proposal for the solar panels ({} kW nominal): tilt: {}, azimuth: {}, panelEfficiency: {}", round(nominal), best.tilt(),
                         best.azimuth(), round(best.factor() / nominal));
+        List<DeviceConfig> panels = config.getDevices().stream().filter(d -> d.getType() == DeviceType.SOLAR_PANEL && d.getTilt() != null).toList();
+        if (!panels.isEmpty())
+        {
+            Fit configured = fitEfficiency(hours, panels);
+            LOGGER.info("Configured orientation of the panels: panelEfficiency: {}, error per hour {} kWh, per day {} kWh", round(configured.factor()),
+                            round(configured.rmse()), round(configured.maeDay()));
+            Map<Integer, List<Hour>> months = new TreeMap<>();
+            hours.forEach(h -> months.computeIfAbsent(h.time().atZone(ZONE_OF_BERLIN).getMonthValue(), m -> new ArrayList<>()).add(h));
+            months.forEach((month, monthHours) -> LOGGER.info("month {}: panelEfficiency {} ({} hours)", month,
+                            round(fitEfficiency(monthHours, panels).factor()), monthHours.size()));
+        }
+    }
+
+    /**
+     * Fits only the efficiency for the configured panels (tilt, azimuth, nominal production and maximum output of each
+     * panel group). The maximum output cuts the production, so the efficiency is searched instead of solved.
+     * @return fit with the efficiency as factor
+     */
+    static Fit fitEfficiency(List<Hour> hours, List<DeviceConfig> panels)
+    {
+        Fit best = null;
+        for (int permille = 500; permille <= 1100; permille += 5)
+        {
+            double efficiency = permille / 1000.0;
+            double[] predicted = hours.stream().mapToDouble(hour -> production(hour, panels, efficiency)).toArray();
+            Fit fit = errors(hours, 0, 0, efficiency, predicted);
+            if (best == null || fit.rmse() < best.rmse())
+            {
+                best = fit;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * @return production of all panels in the hour in kWh, each panel cut at its maximum output
+     */
+    private static double production(Hour hour, List<DeviceConfig> panels, double efficiency)
+    {
+        double result = 0;
+        for (DeviceConfig panel : panels)
+        {
+            double perPanel = panel.getProduction().amount() * efficiency
+                            * hour.irradiance().onPlane(panel.getTilt(), panel.getAzimuth() == null ? 0.0 : panel.getAzimuth()) / 1000.0;
+            if (panel.getMaxOutput() != null)
+            {
+                perPanel = Math.min(perPanel, panel.getMaxOutput().amount());
+            }
+            result += perPanel * Math.max(1, panel.getCount());
+        }
+        return result;
     }
 
     private static double round(double value)
@@ -138,16 +190,21 @@ public class PanelCalibration
         {
             for (int azimuth = -90; azimuth <= 90; azimuth += 15)
             {
-                fits.add(fit(hours, tilt, azimuth));
+                int panelTilt = tilt;
+                int panelAzimuth = azimuth;
+                fits.add(fit(hours, tilt, azimuth, hour -> hour.irradiance().onPlane(panelTilt, panelAzimuth) / 1000.0));
             }
         }
         fits.sort(Comparator.comparingDouble(Fit::rmse));
         return fits;
     }
 
-    private static Fit fit(List<Hour> hours, int tilt, int azimuth)
+    /**
+     * Fits the factor between measured production and predictor with least squares.
+     */
+    private static Fit fit(List<Hour> hours, int tilt, int azimuth, ToDoubleFunction<Hour> predictor)
     {
-        double[] onPanel = hours.stream().mapToDouble(h -> h.irradiance().onPlane(tilt, azimuth) / 1000.0).toArray();
+        double[] onPanel = hours.stream().mapToDouble(predictor).toArray();
         double product = 0;
         double square = 0;
         for (int i = 0; i < onPanel.length; i++)
@@ -156,18 +213,27 @@ public class PanelCalibration
             square += onPanel[i] * onPanel[i];
         }
         double factor = square > 0 ? product / square : 0;
-        double squaredError = 0;
-        Map<LocalDate, double[]> days = new HashMap<>();
+        double[] predicted = new double[onPanel.length];
         for (int i = 0; i < onPanel.length; i++)
         {
-            double predicted = factor * onPanel[i];
+            predicted[i] = factor * onPanel[i];
+        }
+        return errors(hours, tilt, azimuth, factor, predicted);
+    }
+
+    private static Fit errors(List<Hour> hours, int tilt, int azimuth, double factor, double[] predicted)
+    {
+        double squaredError = 0;
+        Map<LocalDate, double[]> days = new HashMap<>();
+        for (int i = 0; i < predicted.length; i++)
+        {
             double measured = hours.get(i).measured();
-            squaredError += (measured - predicted) * (measured - predicted);
+            squaredError += (measured - predicted[i]) * (measured - predicted[i]);
             double[] day = days.computeIfAbsent(hours.get(i).time().atZone(ZONE_OF_BERLIN).toLocalDate(), d -> new double[2]);
             day[0] += measured;
-            day[1] += predicted;
+            day[1] += predicted[i];
         }
         double maeDay = days.values().stream().mapToDouble(d -> Math.abs(d[0] - d[1])).average().orElse(0);
-        return new Fit(tilt, azimuth, factor, Math.sqrt(squaredError / onPanel.length), maeDay);
+        return new Fit(tilt, azimuth, factor, Math.sqrt(squaredError / predicted.length), maeDay);
     }
 }
