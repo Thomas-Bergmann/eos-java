@@ -299,8 +299,8 @@
     "list": []
   },
   "time": {
-    "from": "2026-02-14T22:59:59.000Z",
-    "to": "2026-02-15T22:59:58.000Z"
+    "from": "now-7d",
+    "to": "now"
   },
   "timepicker": {},
   "timezone": "",
