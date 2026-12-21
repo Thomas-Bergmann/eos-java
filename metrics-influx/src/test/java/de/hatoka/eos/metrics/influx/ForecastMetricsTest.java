@@ -14,6 +14,7 @@ import de.hatoka.eos.simulation.internal.business.forecast.FlatPriceService;
 import de.hatoka.eos.simulation.internal.business.forecast.FlatWeatherService;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -49,6 +50,16 @@ public class ForecastMetricsTest
     private SimulationMetricsExporter metricsExporter;
     @Inject
     private InfluxDBConfig influxConfig;
+
+    @AfterEach
+    public void removeTestData()
+    {
+        try (InfluxDBClient client = influxConfig.getClient("metrics"))
+        {
+            client.getDeleteApi().delete(FIRST_START.minusDays(1).toOffsetDateTime(), FIRST_START.plusDays(2).toOffsetDateTime(),
+                            "_measurement=\"energy_flow\"", "metrics", influxConfig.getOrg());
+        }
+    }
 
     @Test
     public void testForecastsAreKeptWithIssuedAndLead() throws IOException
