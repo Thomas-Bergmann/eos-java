@@ -23,6 +23,7 @@ public class WeatherModelForecast implements WeatherForecast
     public static final String FIELD_RADIATION = "shortwave_radiation";
     public static final String FIELD_DIRECT = "direct_radiation";
     public static final String FIELD_DIFFUSE = "diffuse_radiation";
+    public static final String FIELD_TEMPERATURE = "temperature_2m";
     // the sun position is taken in the middle of a 15min step
     private static final Duration HALF_STEP = Duration.ofSeconds(450);
     private static final double STANDARD_IRRADIANCE = 1000.0;
@@ -82,6 +83,6 @@ public class WeatherModelForecast implements WeatherForecast
             return Optional.empty();
         }
         SunPosition sun = SunPosition.of(latitude, longitude, time.toInstant().plus(HALF_STEP));
-        return Optional.of(new Irradiance(direct, diffuse, sun.zenith(), sun.azimuth()));
+        return Optional.of(new Irradiance(direct, diffuse, sun.zenith(), sun.azimuth(), values.getOrDefault(FIELD_TEMPERATURE, Double.NaN)));
     }
 }

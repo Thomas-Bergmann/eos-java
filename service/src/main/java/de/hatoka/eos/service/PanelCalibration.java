@@ -10,6 +10,7 @@ import de.hatoka.eos.simulation.capi.business.config.InstallationConfig;
 import de.hatoka.eos.simulation.capi.business.device.DeviceType;
 import de.hatoka.eos.simulation.capi.business.forecast.Irradiance;
 import de.hatoka.eos.simulation.internal.business.config.ConfigurationLoader;
+import de.hatoka.eos.simulation.internal.business.devices.SolarPanel;
 import de.hatoka.eos.simulation.internal.business.forecast.SunPosition;
 import de.hatoka.eos.simulation.internal.business.forecast.WeatherModelForecast;
 import de.hatoka.eos.units.capi.EnergyUnits;
@@ -136,8 +137,7 @@ public class PanelCalibration
         double result = 0;
         for (DeviceConfig panel : panels)
         {
-            double perPanel = panel.getProduction().amount() * efficiency
-                            * hour.irradiance().onPlane(panel.getTilt(), panel.getAzimuth() == null ? 0.0 : panel.getAzimuth()) / 1000.0;
+            double perPanel = panel.getProduction().amount() * efficiency * SolarPanel.getRelativeProduction(panel, hour.irradiance());
             if (panel.getMaxOutput() != null)
             {
                 perPanel = Math.min(perPanel, panel.getMaxOutput().amount());
@@ -170,7 +170,8 @@ public class PanelCalibration
             {
                 SunPosition sun = SunPosition.of(station.getLatitude(), station.getLongitude(), time.plus(HALF_HOUR));
                 result.add(new Hour(time, kwh, new Irradiance(values.get(WeatherModelForecast.FIELD_DIRECT),
-                                values.get(WeatherModelForecast.FIELD_DIFFUSE), sun.zenith(), sun.azimuth())));
+                                values.get(WeatherModelForecast.FIELD_DIFFUSE), sun.zenith(), sun.azimuth(),
+                                values.getOrDefault(WeatherModelForecast.FIELD_TEMPERATURE, Double.NaN))));
             }
         });
         return result;

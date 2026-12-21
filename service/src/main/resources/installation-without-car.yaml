@@ -9,7 +9,8 @@ devices:
     maxOutput: # continuous output power of the micro inverter Enphase IQ8HC-72-M-INT (800-01391-r03)
       amount: 0.38
       unit: "K_W"
-    panelEfficiency: .83 # fitted with calibrate on the measured production (losses of inverter, temperature, cables)
+    temperatureCoefficient: -0.35 # percent per Kelvin above 25 °C cell temperature, typical value until the data sheet is known
+    panelEfficiency: .86 # fitted with calibrate on the measured production (losses of inverter, cables)
     count: 11
 
   - type: SOLAR_PANEL
@@ -22,7 +23,8 @@ devices:
     maxOutput:
       amount: 0.38
       unit: "K_W"
-    panelEfficiency: .83
+    temperatureCoefficient: -0.35
+    panelEfficiency: .86
     count: 2
 
   - type: NOISY_USAGE

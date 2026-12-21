@@ -96,6 +96,10 @@ public class DeviceConfig
     @JsonPropertyDescription("Direction of solar panels in degrees (0 = south, negative = east, positive = west); default: 0")
     private Double azimuth;
 
+    @JsonProperty("temperatureCoefficient")
+    @JsonPropertyDescription("Change of the power of solar panels in percent per Kelvin cell temperature above 25 °C (data sheet, e.g. -0.35)")
+    private Double temperatureCoefficient;
+
     @JsonProperty("usageProfile")
     @JsonPropertyDescription("Usage profile for electric cars defining when the car is away from home")
     private CarUsageProfile usageProfile;
@@ -250,6 +254,16 @@ public class DeviceConfig
     public Power getMaxOutput()
     {
         return maxOutput;
+    }
+
+    public Double getTemperatureCoefficient()
+    {
+        return temperatureCoefficient;
+    }
+
+    public void setTemperatureCoefficient(Double temperatureCoefficient)
+    {
+        this.temperatureCoefficient = temperatureCoefficient;
     }
 
     public void setMaxOutput(Power maxOutput)

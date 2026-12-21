@@ -44,7 +44,7 @@ public class OpenMeteoModelImporter
     private static final String FORECAST_URL = "https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&hourly=%s&models=%s&forecast_days=3&timezone=UTC";
     private static final String HISTORY_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&hourly=%s&models=%s&start_date=%s&end_date=%s&timezone=UTC";
     static final List<String> FIELDS = List.of("sunshine_duration", "shortwave_radiation", "direct_radiation", "diffuse_radiation", "cloud_cover",
-                    "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "visibility");
+                    "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "visibility", "temperature_2m");
     private static final ZoneId ZONE_OF_ISSUED = ZoneId.of("Europe/Berlin");
     // the free API allows 600 requests per minute
     private static final Duration PAUSE_BETWEEN_REQUESTS = Duration.ofMillis(200);

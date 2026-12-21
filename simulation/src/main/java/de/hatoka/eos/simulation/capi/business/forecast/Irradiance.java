@@ -7,13 +7,27 @@ package de.hatoka.eos.simulation.capi.business.forecast;
  * @param diffuse diffuse radiation on a horizontal surface in W/m²
  * @param sunZenith angle between sun and vertical in degrees (90 = horizon)
  * @param sunAzimuth direction of the sun in degrees (0 = south, negative = east, positive = west)
+ * @param temperature air temperature in °C, NaN if unknown
  */
-public record Irradiance(double direct, double diffuse, double sunZenith, double sunAzimuth)
+public record Irradiance(double direct, double diffuse, double sunZenith, double sunAzimuth, double temperature)
 {
     public static final Irradiance NONE = new Irradiance(0, 0, 90, 0);
     private static final double GROUND_REFLECTION = 0.2;
     // near the horizon the conversion of horizontal direct radiation is unstable, only diffuse light is counted
     private static final double MAX_ZENITH_FOR_DIRECT = 87;
+
+    /**
+     * Radiation without known air temperature ({@link #temperature()} is NaN).
+     */
+    public Irradiance(double direct, double diffuse, double sunZenith, double sunAzimuth)
+    {
+        this(direct, diffuse, sunZenith, sunAzimuth, Double.NaN);
+    }
+
+    public boolean hasTemperature()
+    {
+        return !Double.isNaN(temperature);
+    }
 
     /**
      * Calculates the radiation on a tilted surface (isotropic sky).

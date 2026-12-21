@@ -179,4 +179,18 @@ public class SolarPanelTest
         SimulationStepResult result = new SolarPanel(config).simulate(step, EnergySystem.INIT, DeviceState.NO_STORAGE);
         assertEquals(380.0, result.system().produced().convert(EnergyUnits.WH).amount(), 0.001);
     }
+
+    @Test
+    public void testCellTemperatureChangesTheProduction()
+    {
+        DeviceConfig config = getStandardPanelConfig(0.45);
+        config.setTilt(0.0);
+        config.setTemperatureCoefficient(-0.35);
+        // 400 W/m² heat the cells by 10 K: 15 °C air gives 25 °C cells, 35 °C air gives 45 °C cells
+        assertEquals(0.4, SolarPanel.getRelativeProduction(config, new Irradiance(300, 100, 60, 0, 15.0)), 0.0001);
+        assertEquals(0.4 * (1 - 0.0035 * 20), SolarPanel.getRelativeProduction(config, new Irradiance(300, 100, 60, 0, 35.0)), 0.0001);
+        assertEquals(0.4 * (1 + 0.0035 * 20), SolarPanel.getRelativeProduction(config, new Irradiance(300, 100, 60, 0, -5.0)), 0.0001);
+        // without air temperature there is no correction
+        assertEquals(0.4, SolarPanel.getRelativeProduction(config, new Irradiance(300, 100, 60, 0)), 0.0001);
+    }
 }
