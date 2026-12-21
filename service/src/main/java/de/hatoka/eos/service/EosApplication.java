@@ -15,10 +15,10 @@ public class EosApplication implements QuarkusApplication
     private static final Logger LOGGER = LoggerFactory.getLogger(EosApplication.class);
     private static final String USAGE = """
                     usage:
-                      daily                      imports prices and telemetry since the last stored values and the weather forecast
+                      daily                      imports prices, weather forecast and telemetry since the last stored values and stores the forecast until tomorrow
                       prices <from> <to>         imports day ahead prices, days from (inclusive) until to (exclusive), e.g. 2025-01-01 2026-01-01
-                      telemetry <from> <to>      imports Enphase telemetry, days from (inclusive) until to (exclusive)
-                      simulation                 runs the simulation of today
+                      telemetry <from> <to>      imports Enphase telemetry backwards, days from (inclusive) until to (exclusive)
+                      simulation                 stores the forecast from now until the end of tomorrow
                     """;
 
     @Inject
@@ -45,6 +45,7 @@ public class EosApplication implements QuarkusApplication
                 boolean success = runStep("prices", forecast::importPricesSinceLast);
                 success &= runStep("weather", forecast::importWeather);
                 success &= runStep("telemetry", telemetryImport::importSinceLast);
+                success &= runStep("forecast", simulation::run);
                 return success ? 0 : 1;
             }
             case "prices" ->

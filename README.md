@@ -40,10 +40,14 @@ java -jar service/build/quarkus-app/quarkus-run.jar daily
 
 | Command | Description |
 | --- | --- |
-| `daily` (default) | imports prices since the last stored price until tomorrow, the weather forecast and the telemetry since the last stored value; at most `eos.enphase.import.max-weeks` (default 4) weeks per run |
+| `daily` (default) | imports prices since the last stored price until tomorrow, the weather forecast and the telemetry since the last stored value; at most `eos.enphase.import.max-weeks` (default 4) weeks per run. Stores the forecast from now until the end of tomorrow |
 | `prices <from> <to>` | imports the day ahead prices of the days from (inclusive) until to (exclusive), e.g. `2025-01-01 2026-01-01` |
 | `telemetry <from> <to>` | imports the Enphase telemetry backwards, starting with the latest week |
-| `simulation` | runs the simulation of today |
+| `simulation` | stores the forecast from now until the end of tomorrow |
+
+Forecasts are kept: each day gets its own simulation id `forecast-YYYY-MM-DD` in the bucket `metrics`. The tags
+`issued` (day of the forecast) and `lead` (days ahead, 0 = same day, 1 = next day) allow to compare a forecast with the
+measured values; the Grafana dashboard *Telemetry* shows the forecast of the day before (`lead == "1"`).
 
 `daily` is meant to run once a day, e.g. by cron or a systemd timer, after the day ahead auction (around 13:00).
 It returns exit code 1 if one of the imports failed.

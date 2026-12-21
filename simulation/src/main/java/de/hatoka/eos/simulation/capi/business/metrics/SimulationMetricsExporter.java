@@ -13,4 +13,11 @@ public interface SimulationMetricsExporter
      * @param result simulation result containing energy flow data
      */
     void exportMetrics(SimulationResult result);
+
+    /**
+     * Writes buffered metrics, e.g. before the application ends.
+     */
+    default void flush()
+    {
+    }
 }
