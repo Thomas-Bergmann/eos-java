@@ -80,7 +80,7 @@
             "uid": "influxdb"
           },
           "hide": false,
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"today-energy-simulation\")\n  |> filter(fn: (r) => r._field == \"grid_net_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"net\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"grid_net_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"net\")",
           "refId": "Net"
         }
       ],
@@ -145,7 +145,7 @@
             "uid": "influxdb"
           },
           "hide": false,
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"today-energy-simulation\")\n  |> filter(fn: (r) => r._field == \"grid_import_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"import\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"grid_import_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"import\")",
           "refId": "Import"
         }
       ],
@@ -210,7 +210,7 @@
             "uid": "influxdb"
           },
           "hide": false,
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"today-energy-simulation\")\n  |> filter(fn: (r) => r._field == \"grid_export_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"export\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"grid_export_eur\")\n  |> cumulativeSum()\n  |> yield(name: \"export\")",
           "refId": "export"
         }
       ],
@@ -342,7 +342,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> filter(fn: (r) => r._field == \"imported_kwh\" or r._field == \"exported_kwh\")\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\" and r.kind == \"flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"imported_kwh\" or r._field == \"exported_kwh\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
           "refId": "A"
         }
       ],
@@ -550,7 +550,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"today-energy-simulation\")\n  |> filter(fn: (r) => r.kind == \"flow\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r.kind == \"flow\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
           "refId": "A"
         }
       ],
@@ -600,7 +600,7 @@
               "mode": "off"
             }
           },
-          "decimals": 2,
+          "decimals": 3,
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -702,11 +702,11 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"forecast\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energystock_forecast\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"forecast\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energystock_forecast\" and r._field == \"dayaheadprice\")\n  |> map(fn: (r) => ({r with _value: r._value / 1000.0}))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
           "refId": "A"
         }
       ],
-      "title": "Energy Price (/kWh)",
+      "title": "Day ahead price (EUR/kWh, spot only)",
       "type": "timeseries"
     },
     {
@@ -816,7 +816,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"today-energy-simulation\")\n  |> filter(fn: (r) => r._field == \"stored_energy_kwh\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"stored_energy_kwh\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> yield(name: \"mean\")",
           "refId": "Batteries"
         }
       ],
@@ -932,7 +932,7 @@
             "uid": "influxdb"
           },
           "hide": false,
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"today-energy-simulation\")\n  |> filter(fn: (r) => r._field == \"storage_percentage\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"storage_percentage\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> yield(name: \"mean\")",
           "refId": "A"
         }
       ],
@@ -1066,7 +1066,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"today-energy-simulation\")\n  |> filter(fn: (r) => r._field == \"grid_import_eur\" or r._field == \"grid_export_eur\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"mean\")",
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\")\n  |> filter(fn: (r) => r.simulation == \"${simulation}\")\n  |> filter(fn: (r) => r._field == \"grid_import_eur\" or r._field == \"grid_export_eur\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> yield(name: \"mean\")",
           "refId": "A"
         }
       ],
@@ -1082,7 +1082,25 @@
     "eos"
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "simulation",
+        "label": "Forecast",
+        "type": "query",
+        "datasource": {
+          "type": "influxdb",
+          "uid": "influxdb"
+        },
+        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"metrics\", tag: \"simulation\", predicate: (r) => r._measurement == \"energy_flow\", start: -90d)\n  |> filter(fn: (r) => r._value =~ /^forecast-/)\n  |> sort(desc: true)",
+        "definition": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"metrics\", tag: \"simulation\", predicate: (r) => r._measurement == \"energy_flow\", start: -90d)\n  |> filter(fn: (r) => r._value =~ /^forecast-/)\n  |> sort(desc: true)",
+        "refresh": 1,
+        "sort": 0,
+        "current": {},
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      }
+    ]
   },
   "time": {
     "from": "now",
