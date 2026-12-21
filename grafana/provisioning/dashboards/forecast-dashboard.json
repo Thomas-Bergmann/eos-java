@@ -102,7 +102,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 0
+        "y": 12
       },
       "id": 2,
       "options": {
@@ -130,13 +130,203 @@
       "title": "Sun probability (latest forecast per 15 minutes)",
       "type": "timeseries",
       "description": "Share of sunshine per interval from OpenMeteo (0 % at night or with clouds). Each import is stored with the tag issued; the panel shows the latest forecast."
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "PV per hour: measured vs. calculated from weather models (kWh)",
+      "description": "Measured: Enphase production per hour. Calculated: shortwave radiation of the model (W/m²) × PV factor / 1000; past hours from the historical forecasts, future hours from the latest forecast. EOS simulation: forecast of the day before.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 2,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 1,
+            "fillOpacity": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured PV"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "white"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 20
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EOS simulation (day before)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry_usage\" and r._field == \"production\")\n  |> map(fn: (r) => ({r with _value: float(v: r._value) / 1000.0}))\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"measured PV\"})"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"forecast\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"weather_model\" and r._field == \"shortwave_radiation\")\n  |> filter(fn: (r) => r.station == \"${station}\" and r.model =~ /^(${model:regex})$/)\n  |> group(columns: [\"model\", \"_time\"])\n  |> sort(columns: [\"kind\", \"issued\"])\n  |> last()\n  |> group(columns: [\"model\"])\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r._value * float(v: \"${kwp}\") / 1000.0, _field: \"calculated \" + r.model}))\n  |> group(columns: [\"_field\"])"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\" and r.kind == \"flow\" and r._field == \"produced_kwh\")\n  |> filter(fn: (r) => r.simulation =~ /^forecast-/ and r.lead == \"1\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"EOS simulation (day before)\"})"
+        }
+      ]
     }
   ],
   "refresh": false,
   "schemaVersion": 38,
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "station",
+        "label": "Station",
+        "type": "custom",
+        "query": "APOLDA,JENA,LEIPZIG_STADTWERKE",
+        "current": {
+          "selected": true,
+          "text": "APOLDA",
+          "value": "APOLDA"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "APOLDA",
+            "value": "APOLDA"
+          },
+          {
+            "selected": false,
+            "text": "JENA",
+            "value": "JENA"
+          },
+          {
+            "selected": false,
+            "text": "LEIPZIG_STADTWERKE",
+            "value": "LEIPZIG_STADTWERKE"
+          }
+        ],
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      },
+      {
+        "name": "model",
+        "label": "Models",
+        "type": "query",
+        "datasource": {
+          "type": "influxdb",
+          "uid": "influxdb"
+        },
+        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"forecast\", tag: \"model\", predicate: (r) => r._measurement == \"weather_model\", start: -800d)",
+        "definition": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"forecast\", tag: \"model\", predicate: (r) => r._measurement == \"weather_model\", start: -800d)",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "icon_d2",
+            "ecmwf_ifs025"
+          ],
+          "value": [
+            "icon_d2",
+            "ecmwf_ifs025"
+          ]
+        },
+        "hide": 0
+      },
+      {
+        "name": "kwp",
+        "label": "PV factor (kW at 1000 W/m²)",
+        "type": "textbox",
+        "query": "5",
+        "current": {
+          "selected": false,
+          "text": "5",
+          "value": "5"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "5",
+            "value": "5"
+          }
+        ],
+        "hide": 0
+      }
+    ]
   },
   "time": {
     "from": "now-1d",
