@@ -44,7 +44,9 @@ java -jar service/build/quarkus-app/quarkus-run.jar daily
 | `prices <from> <to>` | imports the day ahead prices of the days from (inclusive) until to (exclusive), e.g. `2025-01-01 2026-01-01` |
 | `telemetry <from> <to>` | imports the Enphase telemetry backwards, starting with the latest week |
 | `weather-history <from> <to>` | imports former forecasts of all weather models (OpenMeteo historical forecast API) for Apolda, Jena and Leipzig |
+| `calibrate <from> <to> [model]` | fits tilt, azimuth and efficiency of the solar panels on the measured production with the former forecasts of a weather model (default `icon_d2`) |
 | `simulation` | stores the forecast from now until the end of tomorrow |
+| `simulation <from> <to>` | simulates a period as `hindcast-FROM_TO`, past days with the former forecasts of the weather model |
 
 Forecasts are kept: each day gets its own simulation id `forecast-YYYY-MM-DD` in the bucket `metrics`. The tags
 `issued` (day of the forecast) and `lead` (days ahead, 0 = same day, 1 = next day) allow to compare a forecast with the

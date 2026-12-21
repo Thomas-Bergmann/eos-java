@@ -24,8 +24,10 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * InfluxDB implementation for writing forecast data.
@@ -117,6 +119,22 @@ public class InfluxUsageDao implements UsageDao
                        .map(FluxRecord::getTime)
                        .filter(Objects::nonNull)
                        .max(Comparator.naturalOrder());
+    }
+
+    @Override
+    public Map<Instant, UsagePO> get(Instant from, Instant to)
+    {
+        String flux = String.format(GET_QUERY, BUCKET, from, to, MEASUREMENT);
+        Map<Instant, UsagePO> result = new TreeMap<>();
+        for (FluxTable table : queryApi.query(flux))
+        {
+            for (FluxRecord record : table.getRecords())
+            {
+                UsagePO usage = result.computeIfAbsent(record.getTime(), t -> new UsagePO());
+                setValue(usage, (String)record.getValueByKey("_field"), record.getValueByKey("_value"));
+            }
+        }
+        return result;
     }
 
     @Override

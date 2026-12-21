@@ -19,7 +19,9 @@ public class EosApplication implements QuarkusApplication
                       prices <from> <to>         imports day ahead prices, days from (inclusive) until to (exclusive), e.g. 2025-01-01 2026-01-01
                       telemetry <from> <to>      imports Enphase telemetry backwards, days from (inclusive) until to (exclusive)
                       weather-history <from> <to> imports former forecasts of all weather models, days from (inclusive) until to (exclusive)
+                      calibrate <from> <to> [model] fits tilt, azimuth and efficiency of the panels on the measured production (default model icon_d2)
                       simulation                 stores the forecast from now until the end of tomorrow
+                      simulation <from> <to>     simulates a period (hindcast-FROM_TO), past days with the former forecasts of the weather model
                     """;
 
     @Inject
@@ -28,6 +30,8 @@ public class EosApplication implements QuarkusApplication
     private ForecastImport forecast;
     @Inject
     private TelemetryImport telemetryImport;
+    @Inject
+    private PanelCalibration calibration;
 
     public static void main(String[] args)
     {
@@ -76,8 +80,22 @@ public class EosApplication implements QuarkusApplication
                 forecast.importWeatherHistory(LocalDate.parse(args[1]), LocalDate.parse(args[2]));
                 return 0;
             }
+            case "calibrate" ->
+            {
+                if (args.length != 3 && args.length != 4)
+                {
+                    return usage();
+                }
+                calibration.calibrate(LocalDate.parse(args[1]), LocalDate.parse(args[2]), args.length == 4 ? args[3] : "icon_d2");
+                return 0;
+            }
             case "simulation" ->
             {
+                if (args.length == 3)
+                {
+                    simulation.runPeriod(LocalDate.parse(args[1]), LocalDate.parse(args[2]));
+                    return 0;
+                }
                 simulation.run();
                 return 0;
             }

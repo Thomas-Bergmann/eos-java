@@ -7,7 +7,9 @@ import jakarta.inject.Singleton;
 
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -40,6 +42,19 @@ public class MemoryUsageDao implements UsageDao
     public Optional<Instant> getLastTime()
     {
         return STORAGE.keySet().stream().map(UsageKey::getInstant).max(Comparator.naturalOrder());
+    }
+
+    @Override
+    public Map<Instant, UsagePO> get(Instant from, Instant to)
+    {
+        Map<Instant, UsagePO> result = new TreeMap<>();
+        STORAGE.forEach((key, value) -> {
+            if (!key.getInstant().isBefore(from) && key.getInstant().isBefore(to))
+            {
+                result.put(key.getInstant(), value);
+            }
+        });
+        return result;
     }
 
     /**
