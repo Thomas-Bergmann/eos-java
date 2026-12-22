@@ -8,7 +8,7 @@ val fasterXMLVersion = "2.20.0"
 javaPlatform.allowDependencies()
 
 dependencies {
-    api(enforcedPlatform("io.quarkus.platform:quarkus-bom:3.30.5"))
+    api(enforcedPlatform("io.quarkus.platform:quarkus-bom:4.0.2.1"))
 
     constraints {
 
