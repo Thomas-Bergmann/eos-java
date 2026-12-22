@@ -67,6 +67,7 @@ The `weatherStation` field in the installation configuration specifies which wea
 Available weather stations:
 - **APOLDA**: Located at 51.0262°N, 11.5164°E (Station #095550)
 - **LEIPZIG_STADTWERKE**: Located at 51.3397°N, 12.3731°E (Station #104700)
+- **JENA**: Located at 50.93°N, 11.59°E (Station #105540)
 
 Example:
 ```yaml
@@ -74,6 +75,29 @@ weatherStation: APOLDA
 ```
 
 If not specified, defaults to `APOLDA`.
+
+### Solar Panel Orientation
+
+With `tilt` (degrees, 0 = horizontal) and `azimuth` (degrees, 0 = south, negative = east, positive = west) a solar
+panel calculates the radiation on its surface from the direct and diffuse radiation of the weather forecast and the
+position of the sun. The production is then `production * radiation on the panel / 1000 W/m² * panelEfficiency`;
+`panelEfficiency` covers the losses of inverter, temperature and cables. Use `statisticsResource: "full"`, because the
+daily curve comes from the radiation. Without `tilt` or without radiation in the forecast the panel uses the sun
+probability of the forecast as before. `temperatureCoefficient` (percent per Kelvin above 25 °C cell temperature, data sheet) corrects the production with
+the air temperature of the weather model; the cells are 25 K per 1000 W/m² warmer than the air. `maxOutput` cuts the production of a panel, e.g. at the continuous output power
+of its micro inverter (Enphase IQ8HC: 0.38 kW). `calibrate` fits `panelEfficiency` for the configured panels.
+
+```yaml
+  - type: SOLAR_PANEL
+    production:
+      amount: 0.45
+      unit: "K_W"
+    statisticsResource: "full"
+    tilt: 45
+    azimuth: 22.5
+    panelEfficiency: .83
+    count: 13
+```
 
 ### Loading Configuration
 

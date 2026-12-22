@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Map;
@@ -22,6 +23,7 @@ import java.util.Map;
 public abstract class AbstractWeatherForecastImporter
 {
     protected final Logger logger = LoggerFactory.getLogger(getClass());
+    private static final ZoneId ZONE_OF_ISSUED = ZoneId.of("Europe/Berlin");
 
     @Inject
     protected WeatherForcastDAO weatherDao;
@@ -32,6 +34,14 @@ public abstract class AbstractWeatherForecastImporter
      * @return the source identifier (e.g., WeatherDataSource.METEOMEDIA, WeatherDataSource.OPENMETEO)
      */
     protected abstract WeatherDataSource getSource();
+
+    /**
+     * @return length of the intervals delivered by {@link #downloadAndProcessWeatherData(WeatherStation, ZonedDateTime)}
+     */
+    protected int getIntervalMinutes()
+    {
+        return 60;
+    }
 
     /**
      * Imports weather forecast data for the specified station.
@@ -81,23 +91,26 @@ public abstract class AbstractWeatherForecastImporter
 
     /**
      * Stores sunshine duration data in the database.
-     * Converts sunshine minutes (0-60) to sun probability (0.0-1.0) and stores in the database.
+     * Converts sunshine minutes (0 - interval minutes) to sun probability (0.0-1.0) and stores it together with the
+     * day of the import (issued), so former forecasts are kept.
      * 
      * @param sunshineDurationPerHour map of datetime to sunshine minutes
      * @param station the weather station this data belongs to
      */
     protected void storeSunshineData(Map<ZonedDateTime, Integer> sunshineDurationPerHour, WeatherStation station)
     {
+        LocalDate issued = LocalDate.now(ZONE_OF_ISSUED);
         for (Map.Entry<ZonedDateTime, Integer> entry : sunshineDurationPerHour.entrySet())
         {
             ZonedDateTime dateTime = entry.getKey();
             Integer sunshineMinutes = entry.getValue();
 
-            // Convert sunshine minutes (0-60) to probability (0.0-1.0)
-            double sunProbability = Math.min(1.0, sunshineMinutes / 60.0);
+            // Convert sunshine minutes to probability (0.0-1.0)
+            double sunProbability = Math.min(1.0, sunshineMinutes / (double)getIntervalMinutes());
 
             WeatherForecastPO forecast = new WeatherForecastPO();
             forecast.setSunProbability(new Percentage(sunProbability));
+            forecast.setIssued(issued);
 
             try
             {

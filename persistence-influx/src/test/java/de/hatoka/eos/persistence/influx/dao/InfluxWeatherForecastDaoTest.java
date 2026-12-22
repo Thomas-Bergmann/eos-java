@@ -10,6 +10,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
@@ -240,6 +241,26 @@ class InfluxWeatherForecastDaoTest
         assertEquals(0.6, dao.get(leipzigKey).getSunProbability().value(), 0.001);
 
         dao.delete(leipzigKey);
+    }
+
+    @Test
+    void shouldKeepForecastsOfDifferentDaysAndReturnTheLatest()
+    {
+        // Given - forecasts of two days for the same time
+        WeatherForecastPO former = createForecast(new Percentage(0.2));
+        former.setIssued(LocalDate.of(2024, 1, 13));
+        WeatherForecastPO latest = createForecast(new Percentage(0.9));
+        latest.setIssued(LocalDate.of(2024, 1, 14));
+        dao.update(getKey(TEST_TIME), latest);
+        dao.update(getKey(TEST_TIME), former);
+
+        // When
+        WeatherForecastPO retrieved = dao.get(getKey(TEST_TIME));
+
+        // Then - the latest forecast wins, even if it was written first
+        assertNotNull(retrieved);
+        assertEquals(0.9, retrieved.getSunProbability().value(), 0.001);
+        assertEquals(LocalDate.of(2024, 1, 14), retrieved.getIssued());
     }
 }
 

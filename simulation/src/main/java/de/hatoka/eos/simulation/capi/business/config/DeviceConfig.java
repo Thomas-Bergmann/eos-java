@@ -35,6 +35,10 @@ public class DeviceConfig
     @JsonProperty("production")
     @JsonPropertyDescription("Power generation/production of device")
     private Power production;
+
+    @JsonProperty("maxOutput")
+    @JsonPropertyDescription("Maximum output power of a solar panel, e.g. the continuous output power of its micro inverter; higher production is cut")
+    private Power maxOutput;
     
     @JsonProperty("capacity")
     @JsonPropertyDescription("Energy storage capacity of the device (battery capacity)")
@@ -83,6 +87,18 @@ public class DeviceConfig
     @JsonSerialize(using = PercentageJsonConverter.Serializer.class)
     @JsonDeserialize(using = PercentageJsonConverter.Deserializer.class)
     private Percentage panelEfficiency = new Percentage(0.90); // Default to 90% inverter efficiency
+
+    @JsonProperty("tilt")
+    @JsonPropertyDescription("Tilt of solar panels in degrees (0 = horizontal); with a tilt the production follows the radiation on the panel")
+    private Double tilt;
+
+    @JsonProperty("azimuth")
+    @JsonPropertyDescription("Direction of solar panels in degrees (0 = south, negative = east, positive = west); default: 0")
+    private Double azimuth;
+
+    @JsonProperty("temperatureCoefficient")
+    @JsonPropertyDescription("Change of the power of solar panels in percent per Kelvin cell temperature above 25 °C (data sheet, e.g. -0.35)")
+    private Double temperatureCoefficient;
 
     @JsonProperty("usageProfile")
     @JsonPropertyDescription("Usage profile for electric cars defining when the car is away from home")
@@ -228,6 +244,46 @@ public class DeviceConfig
     public void setPanelEfficiency(Percentage panelEfficiency)
     {
         this.panelEfficiency = panelEfficiency;
+    }
+
+    public Double getTilt()
+    {
+        return tilt;
+    }
+
+    public Power getMaxOutput()
+    {
+        return maxOutput;
+    }
+
+    public Double getTemperatureCoefficient()
+    {
+        return temperatureCoefficient;
+    }
+
+    public void setTemperatureCoefficient(Double temperatureCoefficient)
+    {
+        this.temperatureCoefficient = temperatureCoefficient;
+    }
+
+    public void setMaxOutput(Power maxOutput)
+    {
+        this.maxOutput = maxOutput;
+    }
+
+    public void setTilt(Double tilt)
+    {
+        this.tilt = tilt;
+    }
+
+    public Double getAzimuth()
+    {
+        return azimuth;
+    }
+
+    public void setAzimuth(Double azimuth)
+    {
+        this.azimuth = azimuth;
     }
 
     public CarUsageProfile getUsageProfile()

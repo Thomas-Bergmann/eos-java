@@ -22,6 +22,19 @@ public class OpenMeteoResponse
     @JsonProperty("hourly")
     private HourlyData hourly;
 
+    @JsonProperty("minutely_15")
+    private HourlyData minutely15;
+
+    public HourlyData getMinutely15()
+    {
+        return minutely15;
+    }
+
+    public void setMinutely15(HourlyData minutely15)
+    {
+        this.minutely15 = minutely15;
+    }
+
     // Constructors, getters, and setters
     public OpenMeteoResponse()
     {

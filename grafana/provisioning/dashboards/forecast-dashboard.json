@@ -1,0 +1,367 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "sun_probability"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "palette-classic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"forecast\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"weather_forecast\" and r._field == \"sun_probability\")\n  |> filter(fn: (r) => r.source == \"openmeteo\")\n  |> group(columns: [\"station\", \"_time\"])\n  |> sort(columns: [\"issued\"])\n  |> last()\n  |> group(columns: [\"station\"])\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\", \"_value\", \"station\"])\n  |> yield(name: \"latest forecast\")"
+        }
+      ],
+      "title": "Sun probability (latest forecast per 15 minutes)",
+      "type": "timeseries",
+      "description": "Share of sunshine per interval from OpenMeteo (0 % at night or with clouds). Each import is stored with the tag issued; the panel shows the latest forecast."
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "PV per hour: measured vs. calculated from weather models (kWh)",
+      "description": "Measured: Enphase production per hour. Calculated: shortwave radiation of the model (W/m²) × PV factor / 1000; past hours from the historical forecasts, future hours from the latest forecast. EOS simulation: forecast of the day before.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 2,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 1,
+            "fillOpacity": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "measured PV"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "white"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 20
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EOS simulation (day before)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EOS hindcast"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry_usage\" and r._field == \"production\")\n  |> map(fn: (r) => ({r with _value: float(v: r._value) / 1000.0}))\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"measured PV\"})"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"forecast\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"weather_model\" and r._field == \"shortwave_radiation\")\n  |> filter(fn: (r) => r.station == \"${station}\" and r.model =~ /^(${model:regex})$/)\n  |> group(columns: [\"model\", \"_time\"])\n  |> sort(columns: [\"kind\", \"issued\"])\n  |> last()\n  |> group(columns: [\"model\"])\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r._value * float(v: \"${kwp}\") / 1000.0, _field: \"calculated \" + r.model}))\n  |> group(columns: [\"_field\"])"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\" and r.kind == \"flow\" and r._field == \"produced_kwh\")\n  |> filter(fn: (r) => r.simulation =~ /^forecast-/ and r.lead == \"1\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"EOS simulation (day before)\"})"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "query": "from(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_flow\" and r.kind == \"flow\" and r._field == \"produced_kwh\")\n  |> filter(fn: (r) => r.simulation =~ /^hindcast-/)\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"EOS hindcast\"})"
+        }
+      ]
+    }
+  ],
+  "refresh": false,
+  "schemaVersion": 38,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "name": "station",
+        "label": "Station",
+        "type": "custom",
+        "query": "APOLDA,JENA,LEIPZIG_STADTWERKE",
+        "current": {
+          "selected": true,
+          "text": "APOLDA",
+          "value": "APOLDA"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "APOLDA",
+            "value": "APOLDA"
+          },
+          {
+            "selected": false,
+            "text": "JENA",
+            "value": "JENA"
+          },
+          {
+            "selected": false,
+            "text": "LEIPZIG_STADTWERKE",
+            "value": "LEIPZIG_STADTWERKE"
+          }
+        ],
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      },
+      {
+        "name": "model",
+        "label": "Models",
+        "type": "query",
+        "datasource": {
+          "type": "influxdb",
+          "uid": "influxdb"
+        },
+        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"forecast\", tag: \"model\", predicate: (r) => r._measurement == \"weather_model\", start: -800d)",
+        "definition": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"forecast\", tag: \"model\", predicate: (r) => r._measurement == \"weather_model\", start: -800d)",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "icon_d2",
+            "ecmwf_ifs025"
+          ],
+          "value": [
+            "icon_d2",
+            "ecmwf_ifs025"
+          ]
+        },
+        "hide": 0
+      },
+      {
+        "name": "kwp",
+        "label": "PV factor (kW at 1000 W/m²)",
+        "type": "textbox",
+        "query": "5",
+        "current": {
+          "selected": false,
+          "text": "5",
+          "value": "5"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "5",
+            "value": "5"
+          }
+        ],
+        "hide": 0
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1d",
+    "to": "now+2d"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Forecast",
+  "uid": "d1ab6bd8-0a8a-4b67-9953-d4cf06e263e1",
+  "weekStart": ""
+}

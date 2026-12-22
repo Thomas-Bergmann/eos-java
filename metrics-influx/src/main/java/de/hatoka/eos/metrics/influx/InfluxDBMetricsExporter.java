@@ -19,6 +19,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
 @Singleton
@@ -28,6 +31,11 @@ public class InfluxDBMetricsExporter implements SimulationMetricsExporter
     private static final Logger LOGGER = LoggerFactory.getLogger(InfluxDBMetricsExporter.class);
     private static final String MEASUREMENT = "energy_flow";
     private static final String TAG_SIMULATION = "simulation";
+    // day the simulation starts, e.g. the day a forecast was made
+    private static final String TAG_ISSUED = "issued";
+    // days between issued and the day of the value: 0 = same day, 1 = next day
+    private static final String TAG_LEAD = "lead";
+    private static final ZoneId ZONE_OF_DAYS = ZoneId.of("Europe/Berlin");
 
     private final WriteApi writeApi;
     private final DeleteApi deleteApi;
@@ -51,7 +59,7 @@ public class InfluxDBMetricsExporter implements SimulationMetricsExporter
         // '_measurement="example-measurement" AND exampleTag="exampleTagValue"'
         String condition = String.format("_measurement=\"%s\" AND %s=\"%s\"", quotePredicate(MEASUREMENT), TAG_SIMULATION,
                         quotePredicate(result.request().simulationId()));
-        DeletePredicateRequest predicate = new DeletePredicateRequest()//.predicate(condition)
+        DeletePredicateRequest predicate = new DeletePredicateRequest().predicate(condition)
                                                                        .start(result.step().startDate().toOffsetDateTime())
                                                                        .stop(result.step().endDate().toOffsetDateTime());
         try
@@ -92,25 +100,19 @@ public class InfluxDBMetricsExporter implements SimulationMetricsExporter
         {
             Instant timestamp = result.step().startDate().toInstant();
             // Export energy flow metrics
-            writeApi.writePoint(Point.measurement(MEASUREMENT)
-                                     .addTag(TAG_SIMULATION, result.request().simulationId())
-                                     .addTag("kind", "flow")
+            writeApi.writePoint(createPoint(result, "flow", timestamp)
                                      .addField("produced_kwh", result.system().produced().amount())
                                      .addField("consumed_kwh", -result.system().consumed().amount())
                                      .addField("charged_kwh", -result.system().charged().amount())
                                      .addField("discharged_kwh", +result.system().discharged().amount())
                                      .addField("imported_kwh", result.system().imported().amount())
-                                     .addField("exported_kwh", -result.system().exported().amount())
-                                     .time(timestamp, WritePrecision.NS));
+                                     .addField("exported_kwh", -result.system().exported().amount()));
 
             // Export cost metrics
-            writeApi.writePoint(Point.measurement(MEASUREMENT)
-                                     .addTag(TAG_SIMULATION, result.request().simulationId())
-                                     .addTag("kind", "costs")
+            writeApi.writePoint(createPoint(result, "costs", timestamp)
                                      .addField("grid_import_eur", result.system().importRevenue().amount().doubleValue())
                                      .addField("grid_export_eur", result.system().exportRevenue().amount().doubleValue())
-                                     .addField("grid_net_eur", result.system().getEnergyRevenue().amount().doubleValue())
-                                     .time(timestamp, WritePrecision.NS));
+                                     .addField("grid_net_eur", result.system().getEnergyRevenue().amount().doubleValue()));
 
             // Export battery storage metrics
             // overall battery state
@@ -120,7 +122,7 @@ public class InfluxDBMetricsExporter implements SimulationMetricsExporter
                                                                         .filter((e) -> e.getKey().type().equals(DeviceType.BATTERY))
                                                                         .toList())
             {
-                writeBattery(result.request().simulationId(), batteryEntry.getKey(), batteryEntry.getValue(), timestamp);
+                writeBattery(result, batteryEntry.getKey(), batteryEntry.getValue(), timestamp);
             }
             for (Map.Entry<DeviceRef, DeviceState> carEntry : result.endState()
                                                                     .entrySet()
@@ -128,7 +130,7 @@ public class InfluxDBMetricsExporter implements SimulationMetricsExporter
                                                                     .filter((e) -> e.getKey().type().equals(DeviceType.ELECTRIC_CAR))
                                                                     .toList())
             {
-                writeBattery(result.request().simulationId(), carEntry.getKey(), carEntry.getValue(), timestamp);
+                writeBattery(result, carEntry.getKey(), carEntry.getValue(), timestamp);
             }
             LOGGER.trace("Exported simulation metrics with battery data for: {} at {}", result.request().simulationId(), result.request().endDate());
         }
@@ -140,21 +142,39 @@ public class InfluxDBMetricsExporter implements SimulationMetricsExporter
 
     /**
      * Write storage/capacity of battery to influx db.
-     * @param simulationId simulation identifier
+     * @param result simulation result of the step
      * @param deviceRef battery identifier
      * @param state state of battery
      * @param timestamp time of measurement
      */
-    private void writeBattery(String simulationId, DeviceRef deviceRef, DeviceState state, Instant timestamp)
+    private void writeBattery(SimulationResult result, DeviceRef deviceRef, DeviceState state, Instant timestamp)
     {
-        writeApi.writePoint(Point.measurement(MEASUREMENT)
-                                 .addTag(TAG_SIMULATION, simulationId)
-                                 .addTag("kind", "device")
+        writeApi.writePoint(createPoint(result, "device", timestamp)
                                  .addTag("device", deviceRef.id())
                                  .addTag("type", deviceRef.type().name())
                                  .addField("storage_percentage", state.percentage().value()) // Convert to percentage
                                  .addField("stored_energy_kwh", state.storedEnergy().amount())
-                                 .addField("capacity_kwh", state.maxEnergy().amount())
-                                 .time(timestamp, WritePrecision.NS));
+                                 .addField("capacity_kwh", state.maxEnergy().amount()));
+    }
+
+    /**
+     * @return point with the tags of the simulation, issued is the start day of the simulation and lead the days from issued to the step
+     */
+    private Point createPoint(SimulationResult result, String kind, Instant timestamp)
+    {
+        LocalDate issued = result.request().startDate().withZoneSameInstant(ZONE_OF_DAYS).toLocalDate();
+        LocalDate day = result.step().startDate().withZoneSameInstant(ZONE_OF_DAYS).toLocalDate();
+        return Point.measurement(MEASUREMENT)
+                    .addTag(TAG_SIMULATION, result.request().simulationId())
+                    .addTag("kind", kind)
+                    .addTag(TAG_ISSUED, issued.toString())
+                    .addTag(TAG_LEAD, String.valueOf(ChronoUnit.DAYS.between(issued, day)))
+                    .time(timestamp, WritePrecision.NS);
+    }
+
+    @Override
+    public void flush()
+    {
+        writeApi.flush();
     }
 }

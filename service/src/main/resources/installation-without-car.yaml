@@ -3,9 +3,29 @@ devices:
     production:
       amount: 0.45
       unit: "K_W"
-    statisticsResource: "curved"
-    panelEfficiency: .92 # 92% efficiency
-    count: 13
+    statisticsResource: "full" # daily curve comes from the radiation on the panels
+    tilt: 45 # degrees
+    azimuth: 22.5 # degrees, south-south-west (0 = south, positive = west)
+    maxOutput: # continuous output power of the micro inverter Enphase IQ8HC-72-M-INT (800-01391-r03)
+      amount: 0.38
+      unit: "K_W"
+    temperatureCoefficient: -0.35 # percent per Kelvin above 25 °C cell temperature, typical value until the data sheet is known
+    panelEfficiency: .86 # fitted with calibrate on the measured production (losses of inverter, cables)
+    count: 11
+
+  - type: SOLAR_PANEL
+    production:
+      amount: 0.45
+      unit: "K_W"
+    statisticsResource: "full"
+    tilt: 35 # degrees, these two panels are a bit flatter (estimated)
+    azimuth: 22.5
+    maxOutput:
+      amount: 0.38
+      unit: "K_W"
+    temperatureCoefficient: -0.35
+    panelEfficiency: .86
+    count: 2
 
   - type: NOISY_USAGE
     consumption:
@@ -32,7 +52,7 @@ devices:
     count: 1
 
 # Weather station configuration for forecasts
-# Available stations: APOLDA, LEIPZIG_STADTWERKE
+# Available stations: JENA, APOLDA, LEIPZIG_STADTWERKE
 weatherStation: APOLDA
 
 grid:
