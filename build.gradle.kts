@@ -73,8 +73,6 @@ subprojects {
         dependencies {
             val implementation by configurations
             implementation(platform(project(":versions")))
-            val testImplementation by configurations
-            testImplementation(platform(project(":versions-test")))
         }
     }
 }

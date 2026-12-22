@@ -15,6 +15,11 @@ updates:
       separator: "/"
     labels:
       - "dependencies"
+    groups:
+      # the Gradle plugin and the BOM of Quarkus must have the same version
+      quarkus:
+        patterns:
+          - "io.quarkus*"
     schedule:
       interval: "weekly"
     #  ignore:
