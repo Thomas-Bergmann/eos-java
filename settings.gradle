@@ -12,7 +12,6 @@ pluginManagement {
 rootProject.name = 'eos-java'
 
 include 'versions'
-include 'versions-test'
 include 'units'
 include 'persistence-api'
 include 'persistence-influx'
